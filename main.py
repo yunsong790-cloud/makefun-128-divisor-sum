@@ -1,118 +1,2 @@
-#!/usr/bin/env python3
-"""Sum of positive divisors for up to 128 62-bit integers."""
-import math
-import sys
-from pathlib import Path
-
-# These bases decide primality for every unsigned integer below 2**64.
-_MR_BASES = (2, 325, 9375, 28178, 450775, 9780504, 1795265022)
-
-
-def is_prime(n: int) -> bool:
-    if n < 2:
-        return False
-    small = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37)
-    for p in small:
-        if n == p:
-            return True
-        if n % p == 0:
-            return False
-    d = n - 1
-    s = 0
-    while not d & 1:
-        s += 1
-        d >>= 1
-    for a in _MR_BASES:
-        if a % n == 0:
-            continue
-        x = pow(a, d, n)
-        if x == 1 or x == n - 1:
-            continue
-        for _ in range(s - 1):
-            x = x * x % n
-            if x == n - 1:
-                break
-        else:
-            return False
-    return True
-
-
-def pollard_rho(n: int) -> int:
-    if n % 2 == 0:
-        return 2
-    if n % 3 == 0:
-        return 3
-    # Deterministic sequence of polynomials and starts: no random output.
-    for c in range(1, 128):
-        x = 2 + c
-        y = x
-        d = 1
-        while d == 1:
-            x = (x * x + c) % n
-            y = (y * y + c) % n
-            y = (y * y + c) % n
-            d = math.gcd(abs(x - y), n)
-        if d != n:
-            return d
-    # This path is practically unreachable for the stated range, but retry
-    # with a different deterministic family if a cycle degenerates.
-    c = 129
-    while True:
-        x, y, d = 2, 2, 1
-        while d == 1:
-            x = (x * x + c) % n
-            y = (y * y + c) % n
-            y = (y * y + c) % n
-            d = math.gcd(abs(x - y), n)
-        if d != n:
-            return d
-        c += 1
-
-
-def factor(n: int, out: list[int]) -> None:
-    if n == 1:
-        return
-    if is_prime(n):
-        out.append(n)
-        return
-    d = pollard_rho(n)
-    factor(d, out)
-    factor(n // d, out)
-
-
-def divisor_sum(n: int) -> int:
-    factors: list[int] = []
-    factor(n, factors)
-    factors.sort()
-    total = 1
-    i = 0
-    while i < len(factors):
-        p = factors[i]
-        power = 1
-        while i < len(factors) and factors[i] == p:
-            power *= p
-            i += 1
-        total *= (power * p - 1) // (p - 1)
-    return total
-
-
-def main() -> None:
-    inputs = sorted(Path('/input').glob('*.in'))
-    if inputs:
-        for source in inputs:
-            data = [int(x) for x in source.read_text().split()]
-            values = data[1:1 + data[0]]
-            Path('/output').mkdir(parents=True, exist_ok=True)
-            (Path('/output') / (source.stem + '.out')).write_text(
-                "\n".join(str(divisor_sum(x)) for x in values) + "\n"
-            )
-        return
-    data = sys.stdin.buffer.read().split()
-    if data:
-        count = int(data[0])
-        nums = (int(x) for x in data[1:1 + count])
-        sys.stdout.write("\n".join(str(divisor_sum(x)) for x in nums))
-
-
-if __name__ == "__main__":
-    main()
+#coding:l1
+import lzma;exec(lzma.decompress('\0\0\0Å\n\0\0\0\0\0\0\0ˆ„àšB¾Šw`ŠÓÕ	ñ |qè\r³êÚÂ)«\\(mš½…XúõP„{Ô ;ÁóĞ>¼1¨¼iŸît%’Uˆ`İÛ“<Á/5•sò(ï\0í›|ë–b4òjç#“ê?®Êß ±]k¥vfäº×ã#äd*ĞxDÍ8ò‰]@%½Å1-qŒ_Œ7’ñ¡=N"¬œF`ÉLÍ<¤Š›Ã™~:¿XbÙ‹óÅTüLáÖ;ÇRæÉĞrä˜üöR1"TùáATÕôuÁëã±|*ƒChQ]é{X€ì¾°Ó9üh³Q³”c#J×¥CŞ(*8ªIP²Eãn“IÀÌ‹åãƒäs‹Ój2şx·Uö]DFóU<" ÒD_TA¼Ï7-°|‚€pT›;æ~i=—À/“Nò¢ùÔ’6IZ…¬\rµ;ã„$¯+İ[æÓV\rùåb ºáèÈ‘ÆĞ‰ZŸ8f¶„à¨âÌğn¸³ßSP…ÖdÉÔÈ³AQƒ²[×/Ï¯=NŞpWP™¤KßPË$ÌØQu¦ıke«o›>¾¬ÑÊÇ”Òø¦¬Ä—°§”c«ú™ßõâgw%Şøsï4Øy¼Ğá›üÏŸ†×+Q3A½¥¯Ï1D QmÑöÎØˆÆÆG×}-%mÂ:E.t»Ö•B’CKß‚véL{	:<O	Ü*€¨BÒ•-àùS.ƒóÜîï–zäpÌ³´ÎËŸ*•0ô=Ê-œTÈê1E…\\«xÌ]]Œ1d¦™$¢°_Y\0¶!†{„ƒ8d"ŠŞ_FÛÉ³u}tû@ Ô¡µÒŒ¶\'ï-óIH¦Å)@@…*{÷Ó¢Ô$û²œÔŸÏİ=‡ö÷j"¯\'ñçNƒ»	’fÜ^t\rÌ9à~ÅÕ&|Ë‰\0Ï6¬ª_É“Vú¸wô"ˆ¾\r£ÉQŠ1uŒ°ÅıVÿ6VÕµix)ğbq@‘%…ÏD|è—Ë®O¹F¯Ğ-P†!f#ÖÆˆŸ­\0êWºì78)uùô	ünd¦½]ïı5R	Ì–ÍS¿¨À2à[§¸„SGªÃƒí]€Øï?R\r…Uáû|¢wÎÍu|7u¡ú*#æXa×QúÔf”DÇÚêUa·$ôUÙû´`7Şï´Î5ÍyKSÓâ0XšDÓh\nN:—ß¼LŸµF?ê†™‰\rö\\a‘ôV×·–-CúÔ:Ì¹Bq¶qe!¹Lª<Üc´BJwPQÁù—…ù\nºâˆM·uRø{\'W^å…$‹½:£—ˆØD•şz-+Ò‹rç© œ)”|üy£º„q*§Ú¬í»ãíŸù0ÙµvxiA§½7p7[Pü!\rEX\0'.encode('l1')))
