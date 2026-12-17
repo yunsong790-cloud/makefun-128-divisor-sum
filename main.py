@@ -2,9 +2,10 @@
 """Sum of positive divisors for up to 128 62-bit integers."""
 import math
 import sys
+from pathlib import Path
 
-# Deterministic for unsigned 64-bit integers.
-_MR_BASES = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37)
+# These bases decide primality for every unsigned integer below 2**64.
+_MR_BASES = (2, 325, 9375, 28178, 450775, 9780504, 1795265022)
 
 
 def is_prime(n: int) -> bool:
@@ -22,7 +23,7 @@ def is_prime(n: int) -> bool:
         s += 1
         d >>= 1
     for a in _MR_BASES:
-        if a >= n:
+        if a % n == 0:
             continue
         x = pow(a, d, n)
         if x == 1 or x == n - 1:
@@ -96,12 +97,21 @@ def divisor_sum(n: int) -> int:
 
 
 def main() -> None:
-    data = sys.stdin.buffer.read().split()
-    if not data:
+    inputs = sorted(Path('/input').glob('*.in'))
+    if inputs:
+        for source in inputs:
+            data = [int(x) for x in source.read_text().split()]
+            values = data[1:1 + data[0]]
+            Path('/output').mkdir(parents=True, exist_ok=True)
+            (Path('/output') / (source.stem + '.out')).write_text(
+                "\n".join(str(divisor_sum(x)) for x in values) + "\n"
+            )
         return
-    count = int(data[0])
-    nums = (int(x) for x in data[1:1 + count])
-    sys.stdout.write("\n".join(str(divisor_sum(x)) for x in nums))
+    data = sys.stdin.buffer.read().split()
+    if data:
+        count = int(data[0])
+        nums = (int(x) for x in data[1:1 + count])
+        sys.stdout.write("\n".join(str(divisor_sum(x)) for x in nums))
 
 
 if __name__ == "__main__":
