@@ -88,6 +88,7 @@ def divisor_sum(n: int) -> int:
 
 def solve(values: list[int]) -> list[str]:
     # Repeated inputs are common in the kit; cache each exact integer once.
+    # The cache also keeps duplicate hard inputs from repeating Pollard-rho work.
     cache: dict[int, int] = {}
     out = []
     for value in values:

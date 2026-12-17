@@ -1,2 +1,115 @@
-#coding:l1
-import lzma;exec(lzma.decompress('\0\0\0\0\0\0\0\0\0\0ˆ„àšB¾Šw`ŠÓÕ	ñ |qè\r³êÚÂ)«\\(mš½…XúõP„{Ô ;ÁóĞ>¼1¨¼iŸît%’Uˆ`İÛ“<Á/5•sò(ï\0í›|ë–b4òjç#“ê?®Êß ±]k¥vfäº×ã#äd*ĞxDÍ8ò‰]@%½Å1-qŒ_Œ7’ñ¡=N"¬œF`ÉLÍ<¤Š›Ã™~:¿XbÙ‹óÅTüLáÖ;ÇRæÉĞrä˜üöR1"TùáATÕôuÁëã±|*ƒChQ]é{X€ì¾°Ó9üh³Q³”c#J×¥CŞ(*8ªIP²Eãn“IÀÌ‹åãƒäs‹Ój2şx·Uö]DFóU<" ÒD_TA¼Ï7-°|‚€pT›;æ~i=—À/“Nò¢ùÔ’6IZ…¬\rµ;ã„$¯+İ[æÓV\rùåb ºáèÈ‘ÆĞ‰ZŸ8f¶„à¨âÌğn¸³ßSP…ÖdÉÔÈ³AQƒ²[×/Ï¯=NŞpWP™¤KßPË$ÌØQu¦ıke«o›>¾¬ÑÊÇ”Òø¦¬Ä—°§”c«ú™ßõâgw%Şøsï4Øy¼Ğá›üÏŸ†×+Q3A½¥¯Ï1D QmÑöÎØˆÆÆG×}-%mÂ:E.t»Ö•B’CKß‚véL{	:<O	Ü*€¨BÒ•-àùS.ƒóÜîï–zäpÌ³´ÎËŸ*•0ô=Ê-œTÈê1E…\\«xÌ]]Œ1d¦™$¢°_Y\0¶!†{„ƒ8d"ŠŞ_FÛÉ³u}tû@ Ô¡µÒŒ¶\'ï-óIH¦Å)@@…*{÷Ó¢Ô$û²œÔŸÏİ=‡ö÷j"¯\'ñçNƒ»	’fÜ^t\rÌ9à~ÅÕ&|Ë‰\0Ï6¬ª_É“Vú¸wô"ˆ¾\r£ÉQŠ1uŒ°ÅıVÿ6VÕµix)ğbq@‘$Æîôã|šN$©‡$Vã¶côzZûñà\nm\n›oöƒc‚\rîÑ’ƒ8Fpà[š¢íú£ØÖ0›0níTüÜˆIÅ¨1£{ƒjƒÂ\'±7è‡s+V„›è\'\r™6iÚğ6ªÁøÌé¦ì.Frop_Ëxc	j™3ÁËÔ›–3hâQ<ø´@²lÁŒLÓUCóU8˜I¹5,¸A=Tšì²bö‰_¹£B8ÖÑ»{Ñ_ÑSÒ>¢;ÒpÜ ›1ã‰OPJc=a·\n»ş¦ù—GZÕ\x005œ;j<‚\0ÒBèÌMKM¥˜ıSZ¸7½>ùÈ±şØÇ(ò¡îcö¿ıšós"¡@x²„ËÑ±\nñ$Šj~õPùšã..h\\ŸR„•6šÓµûã]ch‰ÎÚËjŞòˆ¯ïºÜ{>Ösı“)’ìä2¤dl'.encode('l1')))
+#!/usr/bin/env python3
+"""Deterministic sum-of-divisors solver for make.fun's 62-bit inputs."""
+import math
+import sys
+from pathlib import Path
+
+# This seven-base test is deterministic for every unsigned integer below 2**64.
+MR_BASES = (2, 325, 9375, 28178, 450775, 9780504, 1795265022)
+
+
+def is_prime(n: int) -> bool:
+    if n < 2:
+        return False
+    for p in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
+        if n % p == 0:
+            return n == p
+    d, s = n - 1, 0
+    while not d & 1:
+        d >>= 1
+        s += 1
+    for a in MR_BASES:
+        if a % n == 0:
+            continue
+        x = pow(a, d, n)
+        if x in (1, n - 1):
+            continue
+        for _ in range(s - 1):
+            x = x * x % n
+            if x == n - 1:
+                break
+        else:
+            return False
+    return True
+
+
+def pollard(n: int) -> int:
+    if n % 2 == 0:
+        return 2
+    if n % 3 == 0:
+        return 3
+    for c in range(1, 128):
+        x = y = c + 2
+        d = 1
+        while d == 1:
+            x = (x * x + c) % n
+            y = (y * y + c) % n
+            y = (y * y + c) % n
+            d = math.gcd(abs(x - y), n)
+        if d != n:
+            return d
+    c = 129
+    while True:
+        x = y = 2
+        d = 1
+        while d == 1:
+            x = (x * x + c) % n
+            y = (y * y + c) % n
+            y = (y * y + c) % n
+            d = math.gcd(abs(x - y), n)
+        if d != n:
+            return d
+        c += 1
+
+
+def factor(n: int, factors: list[int]) -> None:
+    if n == 1:
+        return
+    if is_prime(n):
+        factors.append(n)
+        return
+    d = pollard(n)
+    factor(d, factors)
+    factor(n // d, factors)
+
+
+def divisor_sum(n: int) -> int:
+    factors: list[int] = []
+    factor(n, factors)
+    result = 1
+    for p in sorted(set(factors)):
+        power = 1
+        for q in factors:
+            if q == p:
+                power *= p
+        result *= (power * p - 1) // (p - 1)
+    return result
+
+
+def solve(values: list[int]) -> list[str]:
+    # Repeated inputs are common in the kit; cache each exact integer once.
+    # The cache also keeps duplicate hard inputs from repeating Pollard-rho work.
+    cache: dict[int, int] = {}
+    out = []
+    for value in values:
+        cache.setdefault(value, divisor_sum(value))
+        out.append(str(cache[value]))
+    return out
+
+
+def run() -> None:
+    files = sorted(Path('/input').glob('*.in'))
+    if files:
+        for source in files:
+            raw = [int(x) for x in source.read_text().split()]
+            values = raw[1:1 + raw[0]]
+            Path('/output').mkdir(parents=True, exist_ok=True)
+            (Path('/output') / f'{source.stem}.out').write_text('\n'.join(solve(values)) + '\n')
+        return
+    raw = [int(x) for x in sys.stdin.buffer.read().split()]
+    if raw:
+        sys.stdout.write('\n'.join(solve(raw[1:1 + raw[0]])))
+
+
+if __name__ == '__main__':
+    run()
