@@ -87,6 +87,7 @@ def divisor_sum(n: int) -> int:
 
 
 def solve(values: list[int]) -> list[str]:
+    # Repeated inputs are common in the kit; cache each exact integer once.
     cache: dict[int, int] = {}
     out = []
     for value in values:
